@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>myPARTNER</title>
+<style>
+:root{--bg:#151238;--card:#221d54;--ink:#f3f1ff;--a:#ff6b9d;--b:#4fd8e8;--c:#ffd166}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(circle at 90% 0,#4b2a7a,var(--bg) 55%);color:var(--ink);font:16px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,footer{display:flex;gap:.5rem;align-items:center;padding:.6rem}
+header b{font-size:1.2rem;flex:1;color:var(--c)}
+button,textarea,input{font:inherit;color:var(--ink);border:1px solid #5a50a8;border-radius:12px;background:var(--card);padding:.5rem .8rem}
+.go{background:linear-gradient(120deg,var(--a),#8b5cf6);border:0}
+#chat{flex:1;overflow-y:auto;padding:0 .8rem}
+.m{max-width:88%;margin:.5rem 0;padding:.6rem .8rem;border-radius:16px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
+.user{margin-left:auto;background:#3f52b5}
+footer textarea{flex:1;resize:none;min-width:0}
+aside,#sheet,#say{position:fixed}
+aside{top:0;bottom:0;left:0;width:min(80%,20rem);background:var(--card);padding:calc(env(safe-area-inset-top) + 1rem) .8rem;overflow-y:auto;z-index:3}
+aside button,aside input{display:block;width:100%;margin-bottom:.5rem;text-align:left}
+#sheet{inset:0;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + .6rem) .6rem .6rem;gap:.5rem;z-index:2}
+[hidden]{display:none!important}
+.ed{position:relative;flex:1}
+#code,#ghost{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:.6rem;font:16px/1.5 monospace;white-space:pre;border:1px solid #5a50a8;border-radius:12px;tab-size:4}
+#code{background:transparent;overflow:auto;resize:none}
+#ghost{overflow:hidden;opacity:.4;color:var(--b)}
+#ghost span{visibility:hidden}
+.row{display:flex;gap:.5rem;flex-wrap:wrap}
+#say{right:1rem;bottom:5rem;z-index:4;font-size:1.5rem;background:var(--c)}
+#hero{text-align:center;padding:1.5rem 0}
+#hero svg{width:130px;height:130px;animation:naik 3s ease-in-out infinite}
+@keyframes naik{50%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){#hero svg{animation:none}}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.chips button{border-width:2px;text-align:left}
+.chips button:nth-child(1){border-color:var(--a)}.chips button:nth-child(2){border-color:var(--b)}.chips button:nth-child(3){border-color:var(--c)}.chips button:nth-child(4){border-color:#7ee081}
+.assistant{border-left:4px solid var(--b);cursor:pointer}
+body.hijau{--bg:#0d2b26;--card:#16433a;--a:#ff8a5b;--b:#8ef0b0}
+body.merah{--bg:#2d1020;--card:#4a1c34;--a:#ff5d73;--b:#ffb86b}
+</style>
+</head>
+<body>
+<header>
+<button id="menu" aria-label="Menu">☰</button>
+<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect x="3" y="7" width="30" height="25" rx="10" fill="#4fd8e8"/><circle cx="13" cy="19" r="3.5" fill="#151238"/><circle cx="23" cy="19" r="3.5" fill="#151238"/><path d="M13 26q5 3 10 0" stroke="#151238" stroke-width="2" fill="none"/><circle cx="18" cy="4" r="3" fill="#ff6b9d"/></svg>
+<b>myPARTNER</b>
+<button id="openCode">Kode</button>
+</header>
+<div id="chat"></div>
+<footer><button id="mic" aria-label="Bicara">🎤</button><textarea id="input" rows="2" placeholder="Ngobrol atau minta kode…"></textarea><button id="send" class="go">Kirim</button></footer>
+<aside id="side" hidden>
+<button id="new" class="go">Chat baru</button>
+<button id="theme">Ganti warna</button><button id="del">Hapus chat ini</button><b>Riwayat proyek</b><div id="list"></div>
+<b>Pengaturan otak AI</b>
+<input id="url" aria-label="Alamat API"><input id="model" aria-label="Nama model"><input id="key" type="password" placeholder="API key" aria-label="API key">
+<button id="close">Tutup menu</button>
+</aside>
+<div id="sheet" hidden>
+<div class="row"><button id="back">Kembali</button><button id="auto" class="go">Ketikkan otomatis</button><button id="copy">Salin</button></div>
+<div class="ed"><pre id="ghost"></pre><textarea id="code" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Kode"></textarea></div>
+<div id="hint">Blok kode untuk mendengar penjelasannya.</div>
+</div>
+<button id="say" hidden aria-label="Jelaskan dengan suara">🔊</button>
+<script>
+const $=id=>document.getElementById(id);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const cfg=get('mp_cfg',{url:'https://openrouter.ai/api/v1/chat/completions',model:'openrouter/free',key:''});
+let projects=get('mp_projects',[]),p,timer,picked='',busy=false;
+const HALO='Ada yang bisa saya bantu, tuan?';
+const RULES='Kamu myPARTNER, asisten berbahasa Indonesia yang ramah, panggil pengguna "tuan". Bisa ngobrol apa saja dan membantu coding untuk pemula. Jika diminta membuat program dan idenya belum jelas, tanyakan dulu 2 hal singkat. Kode lengkap taruh dalam satu blok ```. Jangan pakai format markdown lain.';
+const KAMUS=Object.fromEntries(`False=nilai salah
+True=nilai benar
+None=tidak ada nilai
+and=dan, kedua syarat harus benar
+or=atau, cukup salah satu benar
+not=membalik benar menjadi salah
+if=jika syarat benar, jalankan
+elif=kalau bukan, cek syarat lain
+else=selain itu
+for=mengulang untuk setiap isi
+while=mengulang selama syarat benar
+break=menghentikan perulangan
+continue=lanjut ke putaran berikutnya
+pass=tidak melakukan apa-apa
+def=membuat fungsi
+return=mengembalikan hasil fungsi
+lambda=membuat fungsi singkat
+class=membuat cetakan objek
+import=memakai modul
+from=mengambil bagian dari modul
+as=memberi nama lain
+try=mencoba kode yang mungkin error
+except=menangani error
+finally=selalu dijalankan di akhir
+raise=memunculkan error
+assert=memastikan syarat benar
+with=membuka sesuatu lalu menutupnya otomatis
+in=mengecek apakah ada di dalam
+is=mengecek apakah objeknya sama
+del=menghapus
+global=memakai variabel di luar fungsi
+nonlocal=memakai variabel fungsi luar
+yield=mengeluarkan nilai satu per satu
+async=membuat fungsi asinkron
+await=menunggu proses asinkron
+match=mencocokkan nilai dengan beberapa pola
+case=satu pola dalam match
+print=menampilkan ke layar
+input=meminta ketikan pengguna
+int=mengubah ke bilangan bulat
+float=mengubah ke bilangan desimal
+str=mengubah ke teks
+bool=mengubah ke benar atau salah
+list=daftar yang bisa diubah
+tuple=daftar yang tidak bisa diubah
+dict=pasangan kunci dan nilai
+set=kumpulan tanpa data kembar
+len=menghitung banyaknya isi
+range=membuat deretan angka
+type=melihat jenis data
+sum=menjumlahkan
+min=mencari yang terkecil
+max=mencari yang terbesar
+abs=nilai mutlak
+round=membulatkan angka
+sorted=mengurutkan
+reversed=membalik urutan
+enumerate=memberi nomor urut saat mengulang
+zip=menggabungkan beberapa daftar berpasangan
+map=menerapkan fungsi ke setiap isi
+filter=menyaring isi
+open=membuka file
+append=menambah di akhir daftar
+remove=menghapus isi tertentu
+pop=mengambil lalu menghapus isi
+split=memecah teks
+join=menggabungkan teks
+upper=menjadikan huruf besar
+lower=menjadikan huruf kecil`.split('\n').map(x=>x.split('=')));
+function speak(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';speechSynthesis.speak(u)}
+function bubble(role,text){const d=document.createElement('div');d.className='m '+role;d.textContent=text;$('chat').append(d);$('chat').scrollTop=1e9;return d}
+function save(){if(!p.msgs.length)return;p.typed=$('code').value;if(!projects.includes(p))projects.unshift(p);put('mp_projects',projects)}
+function show(x){stop();p=x;$('chat').textContent='';bubble('assistant',HALO);if(!p.msgs.length)hero();p.msgs.forEach(m=>bubble(m.role,m.content));$('code').value=p.typed||'';paint();$('side').hidden=true}
+const fresh=()=>({title:'',msgs:[],code:'',typed:''});
+function paint(){const v=$('code').value,s=document.createElement('span');s.textContent=v;$('ghost').textContent='';$('ghost').append(s,p.code.slice(v.length));$('ghost').scrollTop=$('code').scrollTop;$('ghost').scrollLeft=$('code').scrollLeft}
+function stop(){clearInterval(timer);timer=null;$('auto').textContent='Ketikkan otomatis';$('code').readOnly=false}
+async function ask(){
+ const text=$('input').value.trim();if(!text||busy)return;
+ if(!cfg.key){bubble('assistant','Tuan, isi API key dulu di menu ☰ ya.');return}
+ busy=true;const proj=p;$('hero')?.remove();const mine=bubble('user',text),out=bubble('assistant','Sedang berpikir…');
+ const now=proj.code?'\n\nKode saat ini:\n'+proj.code:'';
+ try{
+  const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model,messages:[{role:'system',content:RULES},...proj.msgs.slice(-12),{role:'user',content:text+now}]})});
+  if(!r.ok)throw r.status;
+  const a=(await r.json()).choices[0].message.content;
+  const m=a.match(/```[\w]*\n([\s\S]*?)```/);
+  const shown=m?a.replace(m[0],'[Kode siap. Tekan tombol Kode di atas.]'):a;
+  if(m){proj.code=m[1].trimEnd();proj.typed='';if(proj===p){stop();$('code').value='';paint()}}
+  out.textContent=shown;proj.title=proj.title||text.slice(0,40);
+  proj.msgs.push({role:'user',content:text},{role:'assistant',content:shown});
+  $('input').value='';
+  if(!projects.includes(proj))projects.unshift(proj);
+  if(proj===p)save();else put('mp_projects',projects);
+ }catch(e){mine.remove();out.textContent=e===429?'Batas gratis tercapai, tuan. Coba lagi nanti.':e===401?'API key salah, tuan.':'Gagal terhubung, tuan. Coba lagi.'}
+ busy=false;
+}
+$('send').onclick=ask;
+$('menu').onclick=()=>{$('list').textContent='';projects.forEach(x=>{const b=document.createElement('button');b.textContent=x.title;b.onclick=()=>show(x);$('list').append(b)});$('side').hidden=false};
+$('close').onclick=()=>$('side').hidden=true;
+$('new').onclick=()=>{save();show(fresh());speak(HALO)};
+['url','model','key'].forEach(k=>{$(k).value=cfg[k];$(k).onchange=()=>{cfg[k]=$(k).value.trim();put('mp_cfg',cfg)}});
+$('openCode').onclick=()=>{$('sheet').hidden=false;paint()};
+$('back').onclick=()=>{stop();save();$('sheet').hidden=true;$('say').hidden=true};
+$('code').oninput=()=>{paint();save()};$('code').onscroll=paint;
+$('auto').onclick=()=>{
+ if(timer){stop();save();return}
+ const c=$('code');let i=0;while(i<c.value.length&&c.value[i]===p.code[i])i++;
+ if(!p.code)return;c.readOnly=true;$('auto').textContent='Berhenti';
+ timer=setInterval(()=>{i+=2;c.value=p.code.slice(0,i);c.scrollTop=c.scrollHeight;c.scrollLeft=0;paint();if(i>=p.code.length){stop();save()}},20);
+};
+$('copy').onclick=()=>navigator.clipboard.writeText(p.code||$('code').value).then(()=>$('hint').textContent='Kode disalin.',()=>$('hint').textContent='Gagal menyalin.');
+document.addEventListener('selectionchange',()=>{const c=$('code');if(document.activeElement!==c)return;const t=c.value.slice(c.selectionStart,c.selectionEnd).trim();if(t)picked=t;$('say').hidden=!t});
+$('say').onpointerdown=e=>e.preventDefault();
+$('say').onclick=async()=>{
+ const k=picked.replace(/[():]/g,'').trim();
+ const tell=t=>{$('hint').textContent=t;speak(t)};
+ if(Object.hasOwn(KAMUS,k))return tell(k+': '+KAMUS[k]+'.');
+ const offline=[...new Set(picked.match(/[A-Za-z_]+/g))].filter(w=>Object.hasOwn(KAMUS,w)).map(w=>w+': '+KAMUS[w]).join('. ');
+ if(!cfg.key)return tell(offline||'Isi API key dulu, tuan.');
+ tell('Sebentar, tuan.');
+ try{const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model,messages:[{role:'user',content:'Jelaskan kode ini untuk pemula, bahasa Indonesia, maksimal 3 kalimat, tanpa markdown:\n'+picked}]})});if(!r.ok)throw 0;tell((await r.json()).choices[0].message.content)}catch(e){tell(offline||'Gagal menjelaskan, tuan.')}
+};
+function hero(){
+ const d=document.createElement('div');d.id='hero';d.append(document.querySelector('header svg').cloneNode(true));
+ const g=document.createElement('div');g.className='chips';
+ [['💬 Ngobrol santai','Ayo ngobrol santai.'],['🧮 Buat kalkulator','Buatkan kalkulator Python sederhana.'],['🎮 Buat game','Buatkan game tebak angka dengan Python.'],['📚 Kuis coding','Beri saya satu soal kuis Python.']].forEach(([label,t])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{$('input').value=t;ask()};g.append(b)});
+ d.append(g);$('chat').append(d);
+}
+$('chat').onclick=e=>{if(e.target.classList.contains('assistant'))speak(e.target.textContent)};
+const themes=['','hijau','merah'];let th=get('mp_theme',0);document.body.className=themes[th];
+$('theme').onclick=()=>{th=(th+1)%3;document.body.className=themes[th];put('mp_theme',th)};
+let sure=false;$('del').onclick=()=>{if(!sure){sure=true;$('del').textContent='Tekan lagi untuk hapus';return}sure=false;$('del').textContent='Hapus chat ini';projects=projects.filter(x=>x!==p);put('mp_projects',projects);show(fresh())};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)$('mic').hidden=true;else $('mic').onclick=()=>{const m=new SR();m.lang='id-ID';$('mic').textContent='🔴';m.onresult=e=>$('input').value=e.results[0][0].transcript;m.onend=()=>$('mic').textContent='🎤';m.start()};
+show(fresh());speak(HALO);
+addEventListener('pointerdown',()=>{if(!p.msgs.length)speak(HALO)},{once:true});
+</script>
+</body>
+</html>
