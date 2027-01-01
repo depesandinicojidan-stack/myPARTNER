@@ -2,8 +2,9 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=0.85, viewport-fit=cover">
 <title>myPARTNER</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#151238;--card:#221d54;--ink:#f3f1ff;--a:#ff6b9d;--b:#4fd8e8;--c:#ffd166}
 *{box-sizing:border-box}
@@ -53,6 +54,32 @@ body:not(.hijau):not(.merah){--bg:#070b1f;--card:#161d3f;--a:#9d8cff;--b:#b9d4ff
 #ghost{opacity:1;color:#7f92c4aa}
 #ghost span{visibility:visible;color:transparent}
 #ghost .salah{text-decoration:underline wavy #ff4d5e;text-decoration-skip-ink:none}
+body,button,input,textarea{font-family:'Baloo 2',system-ui,sans-serif}
+#code,#ghost{font-family:monospace}
+button{border:2px solid #05081a;box-shadow:0 3px 0 #05081a;font-weight:700}
+button:active{transform:translateY(3px);box-shadow:none}
+.go{background:var(--c);color:#151238}
+.m{border-radius:4px 18px 18px 18px;border-left:0}.user{border-radius:18px 4px 18px 18px;background:#5b4bb7}
+#jendela{position:fixed;left:5%;top:18%;width:90%;z-index:4;background:var(--card);border:2px solid var(--c);border-radius:14px;box-shadow:0 10px 30px #000a;overflow:hidden}
+#pegang{display:flex;align-items:center;justify-content:space-between;padding:.4rem .6rem;background:var(--c);color:#151238;font-weight:700;touch-action:none;cursor:move}
+#jendela #hasil{border-radius:0;min-height:8rem;max-height:45vh}#jendela #layar{border-radius:0;display:block}
+#err{display:flex;gap:.5rem;align-items:center;justify-content:space-between;border:2px solid #ff4d5e;border-radius:12px;padding:.3rem .6rem}
+#tombol{display:flex;gap:.4rem;overflow-x:auto;flex:none;padding-bottom:4px}
+#tombol button{font-family:monospace;min-width:2.8rem;flex:none}
+#pegang button{padding:0 .6rem}
+#jendela{display:flex;flex-direction:column;height:45vh;overflow:visible}
+#jendela #hasil,#jendela #layar{flex:1;height:auto;min-height:0;max-height:none;width:100%}
+#ubah{position:absolute;right:-8px;bottom:-8px;width:40px;height:40px;border-radius:50%;background:var(--c);color:#151238;display:grid;place-items:center;touch-action:none;font-size:1.2rem}
+.kawan{display:inline-block;font-size:1.6rem;animation:nyander 2s ease-in-out infinite alternate}
+#nongkrong{position:fixed;z-index:1;pointer-events:none;font-size:2rem;transition:left 2s,top 2s}
+@keyframes nyander{from{transform:rotate(-18deg)}to{transform:rotate(8deg) translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.kawan{animation:none}#nongkrong{transition:none}}
+#teman{position:fixed;right:6px;bottom:96px;width:84px;z-index:3;touch-action:none;cursor:grab}
+#teman svg{display:block;width:100%;pointer-events:none}
+#teman.kaget svg{animation:getar .25s infinite alternate}
+@keyframes getar{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+#gelembung{position:absolute;right:80%;bottom:85%;width:max-content;max-width:150px;background:#fff;color:#151238;border-radius:12px 12px 2px 12px;padding:.25rem .5rem;font-size:.8rem;pointer-events:none}
+#teman.kiri #gelembung{right:auto;left:80%;border-radius:12px 12px 12px 2px}
 </style>
 </head>
 <body>
@@ -73,12 +100,15 @@ body:not(.hijau):not(.merah){--bg:#070b1f;--card:#161d3f;--a:#9d8cff;--b:#b9d4ff
 <button id="close">Tutup menu</button>
 </aside>
 <div id="sheet" hidden>
-<div class="row"><button id="back">Kembali</button><button id="auto" class="go">Ketikkan otomatis</button><button id="copy">Salin</button><button id="run" class="go">▶ Jalankan</button><button id="unduh">Unduh</button></div>
+<div class="row"><button id="back">Kembali</button><button id="auto" class="go">Ketikkan otomatis</button><button id="copy">Salin</button><button id="run" class="go">▶ Jalankan</button><button id="unduh">Unduh</button><button id="lihat">🖥 Layar</button></div>
 <div class="ed"><pre id="ghost"></pre><textarea id="code" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Kode"></textarea></div>
-<pre id="hasil" hidden></pre><iframe id="layar" sandbox="allow-scripts" title="Hasil program" hidden></iframe>
+<div id="err" hidden><span></span><button id="kenapa">👩‍🏫 Kenapa?</button></div>
+<div id="tombol"></div>
 <div id="hint">Blok kode untuk mendengar penjelasannya.</div>
 </div>
 <button id="say" hidden aria-label="Jelaskan dengan suara">🔊</button>
+<div id="jendela" hidden><div id="pegang"><span>🖥 Hasil program</span><button id="besar" aria-label="Perbesar atau kecilkan">⛶</button><button id="tutup" aria-label="Tutup layar">✖</button></div><pre id="hasil"></pre><iframe id="layar" sandbox="allow-scripts" title="Hasil program" hidden></iframe><div id="ubah" aria-label="Tarik untuk ubah ukuran">↘</div></div>
+<div id="teman"><div id="gelembung" hidden></div><svg viewBox="0 0 200 220" aria-label="Bang Baja, jagoan kartun"><g id="wajah"></g></svg></div>
 <div id="guru" hidden>
 <svg viewBox="0 0 100 110" aria-label="Guru chibi"><circle cx="50" cy="45" r="42" fill="#6b3f2a"/><circle cx="84" cy="22" r="13" fill="#6b3f2a"/><circle cx="50" cy="50" r="33" fill="#ffd9bd"/><path d="M17 45Q25 10 55 14Q80 18 83 45Q60 38 50 25Q40 42 17 45Z" fill="#6b3f2a"/><g fill="none" stroke="#2b2b55" stroke-width="2"><circle cx="37" cy="52" r="9"/><circle cx="63" cy="52" r="9"/><path d="M46 52h8"/></g><circle cx="37" cy="53" r="4"/><circle cx="63" cy="53" r="4"/><ellipse class="mulut" cx="50" cy="70" rx="5" ry="2" fill="#a8324a"/><path d="M28 108Q30 82 50 83Q70 82 72 108Z" fill="#2f6f8f"/><path d="M43 84l7 9 7-9" fill="#fff"/></svg>
 <div id="ucap"></div><button id="diam" aria-label="Tutup guru">✖</button>
@@ -163,20 +193,21 @@ lower=menjadikan huruf kecil`.split('\n').map(x=>x.split('=')));
 function speak(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';u.pitch=1.25;u.onstart=()=>document.body.classList.add('bicara');u.onend=u.onerror=()=>document.body.classList.remove('bicara');speechSynthesis.speak(u)}
 function bubble(role,text){const d=document.createElement('div');d.className='m '+role;d.textContent=text;$('chat').append(d);$('chat').scrollTop=1e9;return d}
 function save(){if(!p.msgs.length&&!$('code').value)return;p.typed=$('code').value;if(!projects.includes(p))projects.unshift(p);put('mp_projects',projects)}
-function show(x){stop();p=x;$('hasil').hidden=true;$('layar').hidden=true;$('layar').srcdoc='';$('chat').textContent='';bubble('assistant',HALO);if(!p.msgs.length)hero();p.msgs.forEach(m=>bubble(m.role,m.content));$('code').value=p.typed||'';paint();$('side').hidden=true}
+function show(x){stop();p=x;$('jendela').hidden=true;$('layar').srcdoc='';$('chat').textContent='';bubble('assistant',HALO);if(!p.msgs.length)hero();p.msgs.forEach(m=>bubble(m.role,m.content));$('code').value=p.typed||'';paint();$('side').hidden=true}
 const fresh=()=>({title:'',msgs:[],code:'',typed:''});
 const KENAL=()=>Object.keys(KAMUS);
 function mirip(a,b){if(a===b||Math.abs(a.length-b.length)>1)return false;let i=0;while(a[i]===b[i])i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||a.slice(i)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))}
 function salahnya(v){
  const t=p.code,out=[];
- if(t&&v.slice(0,3)===t.slice(0,3)){let pos=0;const T=t.split('\n');v.split('\n').forEach((l,n)=>{const g=T[n]??'';let i=0;while(i<l.length&&l[i]===g[i])i++;if(i<l.length)out.push([pos+i,pos+l.length]);pos+=l.length+1});return out}
+ if(t&&v.slice(0,3)===t.slice(0,3)){let pos=0;const T=t.split('\n');v.split('\n').forEach((l,n)=>{const g=T[n]??'';let i=0;while(i<l.length&&l[i]===g[i])i++;if(i<l.length)out.push([pos+i,pos+l.length,'Baris '+(n+1)+' beda sama bayangan. Harusnya: '+(g.trim()||'(baris kosong)')]);pos+=l.length+1});return out}
  if(v.trimStart().startsWith('<'))return out;
  const punya=new Set();for(const m of v.matchAll(/(?:def|class|for|as|import)\s+(\w+)|(\w+)\s*=/g))punya.add(m[1]||m[2]);
- for(const m of v.matchAll(/#.*|"[^"\n]*"?|'[^'\n]*'?|[A-Za-z_]\w*/g)){const w=m[0];if(/^[#"']/.test(w)||w.length<3||punya.has(w)||Object.hasOwn(KAMUS,w))continue;if(KENAL().some(k=>mirip(w,k)))out.push([m.index,m.index+w.length])}
+ for(const m of v.matchAll(/#.*|"[^"\n]*"?|'[^'\n]*'?|[A-Za-z_]\w*/g)){const w=m[0];if(/^[#"']/.test(w)||w.length<3||punya.has(w)||Object.hasOwn(KAMUS,w))continue;const k=KENAL().find(k=>mirip(w,k));if(k)out.push([m.index,m.index+w.length,w+' kayaknya salah ketik. Maksud lo '+k+'? '+k+' itu gunanya '+KAMUS[k]+'.'])}
  return out}
 function paint(){const v=$('code').value,g=$('ghost');g.textContent='';let at=0;
  const add=(t,c)=>{const e=document.createElement('span');e.textContent=t;if(c)e.className=c;g.append(e)};
- for(const[a,b]of salahnya(v)){add(v.slice(at,a));add(v.slice(a,b),'salah');at=b}
+ const E=salahnya(v);$('err').hidden=!E.length;if(E.length)$('err').firstChild.textContent=E[0][2];
+ for(const[a,b]of E){add(v.slice(at,a));add(v.slice(a,b),'salah');at=b}
  add(v.slice(at));g.append(p.code.slice(v.length));g.scrollTop=$('code').scrollTop;g.scrollLeft=$('code').scrollLeft}
 function stop(){clearInterval(timer);timer=null;$('auto').textContent='Ketikkan otomatis';$('code').readOnly=false}
 async function ask(){
@@ -204,8 +235,8 @@ $('menu').onclick=()=>{$('list').textContent='';projects.forEach(x=>{const b=doc
 $('close').onclick=()=>$('side').hidden=true;
 $('new').onclick=()=>{save();show(fresh());speak(HALO)};
 ['url','model','key'].forEach(k=>{$(k).value=cfg[k];$(k).onchange=()=>{cfg[k]=$(k).value.trim();put('mp_cfg',cfg)}});
-$('openCode').onclick=()=>{$('sheet').hidden=false;paint()};
-$('back').onclick=()=>{stop();save();$('sheet').hidden=true;$('say').hidden=true};
+$('openCode').onclick=()=>{muat().catch(()=>{});$('sheet').hidden=false;paint()};
+$('back').onclick=()=>{$('jendela').hidden=true;$('layar').srcdoc='';stop();save();$('sheet').hidden=true;$('say').hidden=true};
 $('code').oninput=()=>{paint();save()};$('code').onscroll=paint;
 $('auto').onclick=()=>{
  if(timer){stop();save();return}
@@ -242,7 +273,7 @@ let py;
 function muat(){return py??=new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js';t.onload=()=>loadPyodide().then(ok,no);t.onerror=no;document.head.append(t)}).catch(e=>{py=null;throw e})}
 $('run').onclick=async()=>{
  const code=$('code').value.trim()||p.code;if(!code)return;save();
- const out=$('hasil'),web=code.startsWith('<');out.hidden=web;$('layar').hidden=!web;
+ $('jendela').hidden=false;const out=$('hasil'),web=code.startsWith('<');out.hidden=web;$('layar').hidden=!web;
  if(web){$('layar').srcdoc=code;return}
  $('run').disabled=true;out.textContent='Menyiapkan Python…';
  try{const x=await muat();let log='';
@@ -251,10 +282,55 @@ $('run').onclick=async()=>{
   x.globals.set('input',(q='')=>{const a=prompt(log.slice(-500)+q);if(a===null)throw new Error('Dihentikan');tulis(q+a);return a});
   out.textContent='';const g=x.toPy({});g.set('input',x.globals.get('input'));g.set('__name__','__main__');
   await x.runPythonAsync(code,{globals:g});g.destroy();tulis('--- selesai ---');
- }catch(e){out.textContent+='\n'+(e.message||'Python gagal dimuat. Cek internet.')}
+ }catch(e){const m=e.message||'Python gagal dimuat. Cek internet.';out.textContent+='\n'+m;if(!m.includes('Dihentikan'))jelasError(m,code)}
  $('run').disabled=false;
 };
 $('unduh').onclick=()=>{const code=$('code').value.trim()||p.code;if(!code)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code]));a.download=code.startsWith('<')?'program.html':'program.py';a.click()};
+const guru=t=>{$('ucap').textContent=t;$('guru').hidden=false;speak(t)};
+const ARTI={SyntaxError:'Ada penulisan yang salah, biasanya kurung, kutip, atau titik dua yang kurang.',IndentationError:'Spasi di awal baris belum rapi.',NameError:'Ada nama yang belum dibuat atau salah ketik.',TypeError:'Jenis datanya nggak cocok, misalnya teks dijumlah sama angka.',ValueError:'Nilainya nggak sesuai, misalnya huruf diubah jadi angka.',ZeroDivisionError:'Nggak bisa membagi dengan nol.',IndexError:'Nomor urutnya kelewat dari isi daftar.'};
+async function jelasError(m,code){
+ const last=m.trim().split('\n').pop(),dasar=(ARTI[last.split(':')[0]]||'Programnya error.')+' Pesannya: '+last;
+ guru(dasar);if(!cfg.key)return;
+ try{const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model,messages:[{role:'user',content:'Kamu guru coding. Jelaskan kenapa error ini dan cara memperbaikinya, maksimal 3 kalimat santai, tanpa markdown.\n'+m.slice(-800)+'\nKode:\n'+code}]})});if(r.ok)guru((await r.json()).choices[0].message.content)}catch(e){}
+}
+$('kenapa').onclick=()=>guru($('err').firstChild.textContent);
+$('tutup').onclick=()=>{$('jendela').hidden=true;$('layar').srcdoc=''};
+$('lihat').onclick=()=>$('jendela').hidden=!$('jendela').hidden;
+let geser;const J=$('jendela'),H=$('pegang');
+H.onpointerdown=e=>{if(e.target.closest('button'))return;geser=[e.clientX-J.offsetLeft,e.clientY-J.offsetTop];H.setPointerCapture(e.pointerId)};
+H.onpointermove=e=>{if(!geser)return;J.style.left=Math.min(Math.max(e.clientX-geser[0],60-J.offsetWidth),innerWidth-60)+'px';J.style.top=Math.min(Math.max(e.clientY-geser[1],0),innerHeight-50)+'px'};
+H.onpointerup=H.onpointercancel=()=>geser=null;
+['    ',':','(',')','"','=','+','-','*','/','[',']','{','}','_','#'].forEach(k=>{const b=document.createElement('button');b.textContent=k==='    '?'Tab':k;b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{const c=$('code');if(c.readOnly)return;c.focus();c.setRangeText(k,c.selectionStart,c.selectionEnd,'end');paint();save()};$('tombol').append(b)});
+$('besar').onclick=()=>{const b=J.dataset.besar!=='1';J.dataset.besar=b?'1':'';Object.assign(J.style,b?{left:'2%',top:'3%',width:'96%',height:'92%'}:{left:'5%',top:'18%',width:'90%',height:'45vh'})};
+const U=$('ubah');let awal;
+U.onpointerdown=e=>{awal=[e.clientX,e.clientY,J.offsetWidth,J.offsetHeight];U.setPointerCapture(e.pointerId)};
+U.onpointermove=e=>{if(!awal)return;J.style.width=Math.max(220,awal[2]+e.clientX-awal[0])+'px';J.style.height=Math.max(140,awal[3]+e.clientY-awal[1])+'px'};
+U.onpointerup=U.onpointercancel=()=>awal=null;
+
+const L=d=>`<path d="${d}" stroke="#8a5a3c" stroke-width="27" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const kepal=(x,y)=>`<circle cx="${x}" cy="${y}" r="18" fill="#a06a46" stroke="#2b1a12" stroke-width="3"/>`;
+const badan='<path d="M52 115Q100 92 148 115L136 215H64Z" fill="#8a5a3c"/><path d="M74 108L64 215h72l-10-107q-26 26-52 0Z" fill="#c62f3c"/><rect x="66" y="196" width="68" height="16" fill="#222"/><rect x="90" y="196" width="20" height="16" fill="#f6c945"/><rect x="66" y="30" width="68" height="76" rx="28" fill="#a06a46"/><path d="M90 34Q86 2 112 4Q106 14 116 34Z" fill="#f28c28"/><path d="M70 82q30 40 60 0v14q-30 30-60 0Z" fill="#2b1a12"/>';
+const kacamata=y=>`<path d="M68 ${y}h29l-5 17H74ZM103 ${y}h29l-6 17h-18ZM96 ${y+3}h8v4h-8Z" fill="#111"/><path d="M76 ${y+4}l7 0M111 ${y+4}l7 0" stroke="#fff" stroke-width="2"/>`;
+const mulut=d=>`<path d="${d}" fill="#fff" stroke="#3a1a14" stroke-width="3"/>`;
+const lipat=L('M52 125L45 165L128 158')+L('M148 125L155 168L72 172')+kepal(132,156)+kepal(68,174);
+const RUPA={
+ santai:badan+kacamata(55)+mulut('M86 91q14 6 28-3')+lipat,
+ senang:badan+kacamata(55)+mulut('M82 88h36q-18 22-36 0Z')+L('M52 125L34 165L62 180')+L('M148 125L176 145L172 100')+kepal(172,94)+'<path d="M172 80V62" stroke="#a06a46" stroke-width="11" stroke-linecap="round"/>'+kepal(62,180),
+ kaget:badan+kacamata(38)+'<circle cx="84" cy="64" r="6"/><circle cx="116" cy="64" r="6"/><ellipse cx="100" cy="93" rx="9" ry="11" fill="#3a1a14"/>'+L('M52 125L18 105L34 55')+L('M148 125L182 105L166 55')+kepal(34,52)+kepal(166,52),
+ bingung:badan+kacamata(64)+'<path d="M72 54l24 5M106 50l24-8" stroke="#2b1a12" stroke-width="5"/>'+mulut('M88 92h24v3H88Z')+L('M52 125L48 165L130 170')+L('M148 125L158 160L116 106')+kepal(114,106)+'<text x="158" y="45" font-size="44" fill="#f6c945">?</text>',
+ pusing:badan+'<path d="M76 56l14 12M90 56l-14 12M110 56l14 12M124 56l-14 12M84 94q8-8 16 0t16 0" stroke="#111" stroke-width="4" fill="none"/>'+L('M52 125L30 160L36 198')+L('M148 125L170 160L164 198')+kepal(36,200)+kepal(164,200)
+};
+const T=$('teman');let jeda,tarik,gerak;
+function reaksi(rupa,teks){$('wajah').innerHTML=RUPA[rupa];const g=$('gelembung');g.textContent=teks;g.hidden=!teks;T.classList.toggle('kiri',T.getBoundingClientRect().left<170);clearTimeout(jeda);jeda=setTimeout(()=>{g.hidden=true;$('wajah').innerHTML=RUPA.santai},3500)}
+const acak=a=>a[Math.random()*a.length|0];
+const NGOBROL=[['bingung','Ngoding apa nih, bos?'],['kaget','Gokil! Keren parah!'],['senang','Mantap. Gas terus!'],['santai','Error? Sini gue hadapin.'],['santai','Santai. Bug juga bisa KO.']];
+setInterval(()=>{if(!tarik&&!['TEXTAREA','INPUT'].includes(document.activeElement.tagName))reaksi(...acak(NGOBROL))},12000);
+T.onpointerdown=e=>{const k=T.getBoundingClientRect();tarik=[e.clientX-k.left,e.clientY-k.top,e.clientX,e.clientY];gerak=false;T.setPointerCapture(e.pointerId)};
+T.onpointermove=e=>{if(!tarik)return;if(!gerak&&Math.hypot(e.clientX-tarik[2],e.clientY-tarik[3])<6)return;
+ if(!gerak){gerak=true;T.classList.add('kaget');reaksi('kaget',acak(['Woy, berani angkat gue?!','Turunin, bos!','Pegang yang bener!']))}
+ clearTimeout(jeda);Object.assign(T.style,{right:'auto',bottom:'auto',left:Math.min(Math.max(e.clientX-tarik[0],0),innerWidth-T.offsetWidth)+'px',top:Math.min(Math.max(e.clientY-tarik[1],0),innerHeight-T.offsetHeight)+'px'})};
+T.onpointerup=T.onpointercancel=()=>{if(!tarik)return;tarik=null;T.classList.remove('kaget');if(gerak)reaksi('pusing','Untung gue kuat…');else reaksi(...acak(NGOBROL))};
+reaksi('senang','Gue Bang Baja. Siap jaga kodingan lo.');
 show(fresh());speak(HALO);
 addEventListener('pointerdown',()=>{if(!p.msgs.length)speak(HALO)},{once:true});
 </script>
